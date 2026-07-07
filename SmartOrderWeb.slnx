@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="SmartOrderWeb.Business/SmartOrderWeb.Business.csproj" />
+  <Project Path="SmartOrderWeb.Data/SmartOrderWeb.Data.csproj" />
+  <Project Path="SmartOrderWeb.Front/SmartOrderWeb.Front.csproj" />
+</Solution>

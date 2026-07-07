@@ -1,0 +1,284 @@
+@page "/"
+@rendermode InteractiveServer
+@inject OrderReportService ReportService
+
+<PageTitle>Pedidos en proceso</PageTitle>
+
+<section class="hero">
+    <div>
+        <p class="eyebrow">Producci&oacute;n</p>
+        <h1>Pedidos en proceso</h1>
+        <p>Consulta los pedidos cuyo periodo de preparaci&oacute;n incluye la fecha seleccionada.</p>
+    </div>
+    <button class="icon-button" type="button" @onclick="LoadAsync" disabled="@_isLoading" title="Actualizar">
+        &#x21BB;
+    </button>
+</section>
+
+<section class="filter-card stacked-section">
+    <div class="field">
+        <label>Fecha</label>
+        <InputDate @bind-Value="_filters.WorkDate" />
+    </div>
+
+    <div class="field">
+        <label>Estatus pedido</label>
+        <InputSelect @bind-Value="_filters.OrderStatusCode">
+            <option value="">Todos</option>
+            @foreach (var status in _statuses)
+            {
+                <option value="@status.OrderStatusCode">@DisplayStatus(status)</option>
+            }
+        </InputSelect>
+    </div>
+
+    <div class="filter-spacer"></div>
+    <div class="filter-spacer"></div>
+
+    <button class="primary-button" type="button" @onclick="LoadAsync" disabled="@_isLoading">
+        @(_isLoading ? "Cargando..." : "Consultar")
+    </button>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <section class="message error">
+        @_errorMessage
+    </section>
+}
+else if (_isLoading)
+{
+    <section class="empty-state">
+        <h2>Cargando pedidos...</h2>
+        <p>Estoy consultando la API principal y armando el reporte.</p>
+    </section>
+}
+else if (_report is null)
+{
+    <section class="empty-state">
+        <h2>Listo para consultar</h2>
+        <p>Selecciona los filtros y presiona Consultar para generar el reporte.</p>
+    </section>
+}
+else
+{
+    <section class="report-card stacked-section">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Generales</p>
+                <h2>Resumen del reporte</h2>
+            </div>
+            <span class="date-badge">@_report.WorkDate.ToString("dd/MM/yyyy")</span>
+        </div>
+
+        <div class="metric-grid process-metrics">
+            <article class="metric-card blue">
+                <span>Pedidos</span>
+                <strong>@_report.OrderCount</strong>
+            </article>
+            <article class="metric-card green">
+                <span>Productos</span>
+                <strong>@_report.TotalPieces</strong>
+            </article>
+            <article class="metric-card gold">
+                <span>Masa madre</span>
+                <strong>@_report.SourdoughPieces</strong>
+            </article>
+            <article class="metric-card wheat">
+                <span>Integral</span>
+                <strong>@_report.WholeWheatPieces</strong>
+            </article>
+            <article class="metric-card slate">
+                <span>Blancos</span>
+                <strong>@_report.WhiteBreadPieces</strong>
+            </article>
+        </div>
+    </section>
+
+    <section class="report-card stacked-section">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Detalle</p>
+                <h2>Pedidos</h2>
+            </div>
+        </div>
+
+        @if (_report.Orders.Count == 0)
+        {
+            <div class="mini-empty">No hay pedidos en proceso para los filtros seleccionados.</div>
+        }
+        else
+        {
+            <div class="order-detail-list">
+                @foreach (var order in _report.Orders)
+                {
+                    <article class="order-card">
+                        <div class="order-card-toolbar">
+                            <a class="pdf-button"
+                               href="@($"/orders/{order.Folio}/pdf")"
+                               target="_blank"
+                               title="Exportar pedido en PDF">
+                                PDF
+                            </a>
+                        </div>
+                        <div class="order-header-grid">
+                            <div>
+                                <span>Folio</span>
+                                <strong>#@order.Folio</strong>
+                            </div>
+                            <div>
+                                <span>Cliente</span>
+                                <strong>@order.CustomerName</strong>
+                            </div>
+                            <div>
+                                <span>F. Inicio</span>
+                                <strong>@FormatDate(order.ProductionStart)</strong>
+                            </div>
+                            <div>
+                                <span>F. Fin</span>
+                                <strong>@FormatDate(order.ProductionEnd)</strong>
+                            </div>
+                            <div>
+                                <span>F. Entrega</span>
+                                <strong>@FormatDate(order.DeliveryDate)</strong>
+                            </div>
+                            <div>
+                                <span>H. entrega</span>
+                                <strong>@FormatTime(order.DeliveryDate)</strong>
+                            </div>
+                            <div>
+                                <span>Productos</span>
+                                <strong>@order.Pieces</strong>
+                            </div>
+                            <div class="comments-cell">
+                                <span>Comentarios</span>
+                                <strong>@(string.IsNullOrWhiteSpace(order.Comments) ? "-" : order.Comments)</strong>
+                            </div>
+                        </div>
+
+                        <div class="table-wrap compact-table">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Categor&iacute;a</th>
+                                        <th>Producto</th>
+                                        <th class="numeric">Cantidad</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in order.Items)
+                                    {
+                                        <tr>
+                                            <td data-label="Categoria">@item.CategoryName</td>
+                                            <td data-label="Producto">@item.ProductName</td>
+                                            <td data-label="Cantidad" class="numeric">@item.Quantity</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="report-card stacked-section">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Acumulado</p>
+                <h2>Por producto</h2>
+            </div>
+        </div>
+
+        <div class="table-wrap product-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Categor&iacute;a</th>
+                        <th>Producto</th>
+                        <th class="numeric">Cantidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (_report.ProductGroups.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="3" class="empty-cell">No hay productos para los filtros seleccionados.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var product in _report.ProductGroups)
+                        {
+                            <tr>
+                                <td data-label="Categoria">@product.CategoryName</td>
+                                <td data-label="Producto">@product.ProductName</td>
+                                <td data-label="Cantidad" class="numeric">@product.Quantity</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@code {
+    private readonly OrderReportFilters _filters = new();
+    private IReadOnlyList<OrderStatusDto> _statuses = Array.Empty<OrderStatusDto>();
+    private OrderReportResult? _report;
+    private bool _isLoading;
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        _filters.WorkDate = DateTime.Today;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _statuses = await ReportService.GetOrderStatusesAsync();
+            _report = await ReportService.BuildAsync(_filters);
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"No se pudo generar el reporte. Verifica que la API principal este disponible. Detalle: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private static string DisplayStatus(OrderStatusDto status)
+    {
+        return string.IsNullOrWhiteSpace(status.DisplayName)
+            ? status.OrderStatusCode
+            : status.DisplayName;
+    }
+
+    private static string FormatDate(DateTime? value)
+    {
+        return value?.ToString("dd/MM/yyyy") ?? "-";
+    }
+
+    private static string FormatTime(DateTime? value)
+    {
+        return value?.ToString("HH:mm") ?? "-";
+    }
+}

@@ -1,0 +1,30 @@
+@inherits LayoutComponentBase
+
+<input id="menuToggle"
+       class="nav-state"
+       type="checkbox" />
+
+<div class="app-shell">
+    <aside class="side-nav">
+        <label class="menu-toggle" for="menuToggle" title="Mostrar u ocultar menú">
+            ☰
+        </label>
+
+        <div class="brand-card">
+            <span class="brand-kicker">SmartOrderWeb</span>
+            <strong>Reportes de pedidos</strong>
+            <small>Red local · V1.0.0</small>
+        </div>
+
+        <nav>
+            <a href="/" class="nav-link">Pedidos en proceso</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <label class="floating-menu-toggle" for="menuToggle" title="Mostrar u ocultar menú">
+            ☰
+        </label>
+        @Body
+    </main>
+</div>
